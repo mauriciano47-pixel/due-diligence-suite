@@ -11,7 +11,7 @@ from pathlib import Path
 
 IGNORE_DIRS = {
     "node_modules", ".git", ".venv", "venv", "__pycache__", "dist",
-    "build", ".expo", ".next", ".cache", "coverage", "scratch", "android", "ios"
+    "build", ".expo", ".next", ".cache", "coverage", "scratch", "android", "ios", "staticfiles", "media"
 }
 
 def calculate_python_complexity(file_path: Path) -> list:

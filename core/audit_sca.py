@@ -85,6 +85,16 @@ def generate_cyclonedx_sbom(target_root: Path) -> tuple[bool, int, str]:
         "components": components
     }
 
+    if sbom_path_exists := (target_root / "sbom.cdx.json").exists():
+        try:
+            existing_sbom = json.loads((target_root / "sbom.cdx.json").read_text(encoding="utf-8", errors="ignore"))
+            existing_sha = existing_sbom.get("metadata", {}).get("component", {}).get("lockfileSha256")
+            existing_components = existing_sbom.get("components", [])
+            if existing_sha == lock_sha256 and existing_components == components:
+                return True, len(components), lock_sha256
+        except Exception:
+            pass
+
     try:
         sbom_path = target_root / "sbom.cdx.json"
         sbom_path.write_text(json.dumps(sbom_payload, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -131,17 +141,14 @@ def audit_sca(project_path: str) -> dict:
     # 2. Auditoría de Dependencias Node.js (npm audit)
     if has_package_json:
         try:
+            from proc_utils import run_command_safe
             npm_cmd = "npm.cmd" if os.name == "nt" else "npm"
             cmd = f"{npm_cmd} audit --json"
-            proc = subprocess.run(
+            proc = run_command_safe(
                 cmd,
                 cwd=str(target_root),
+                timeout=20,
                 shell=True,
-                capture_output=True,
-                text=True,
-                timeout=25,
-                encoding="utf-8",
-                errors="ignore"
             )
 
             stdout = proc.stdout.strip()

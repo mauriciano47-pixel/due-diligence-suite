@@ -28,7 +28,7 @@ CODE_EXT_MAP = {
 
 IGNORE_DIRS = {
     "node_modules", ".git", ".venv", "venv", "__pycache__", "dist",
-    "build", ".expo", ".next", ".cache", "coverage", "scratch"
+    "build", ".expo", ".next", ".cache", "coverage", "scratch", "staticfiles", "media"
 }
 
 GOD_FILE_THRESHOLD = 800

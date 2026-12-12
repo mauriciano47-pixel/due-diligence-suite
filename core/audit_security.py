@@ -14,7 +14,7 @@ CODE_EXTENSIONS = {
 
 IGNORE_DIRS = {
     "node_modules", ".git", ".venv", "venv", "__pycache__", "dist",
-    "build", ".expo", ".next", ".cache", "coverage", ".docusaurus", "scratch"
+    "build", ".expo", ".next", ".cache", "coverage", ".docusaurus", "scratch", "staticfiles", "media"
 }
 
 SECRET_PATTERNS = [
@@ -99,7 +99,7 @@ def audit_security(project_path: str) -> dict:
                 continue
 
             full_path = Path(dirpath) / fname
-            if fname in ["package-lock.json", "yarn.lock", "pnpm-lock.yaml"] or ".min." in fname:
+            if fname in ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "sbom.cdx.json"] or ".min." in fname:
                 continue
 
             scanned_files_count += 1

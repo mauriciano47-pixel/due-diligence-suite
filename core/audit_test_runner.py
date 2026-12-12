@@ -66,28 +66,25 @@ def audit_test_runner(project_path: str) -> dict:
         except Exception:
             pass
 
-    # 2. Detectar Python tests (tests/ o test_*.py)
+    # 2. Detectar Python tests (Django manage.py, tests/ o test_*.py)
+    has_django_manage = (target_root / "manage.py").exists()
     has_python_tests = False
-    py_files = list(target_root.glob("tests/test_*.py")) + list(target_root.glob("test_*.py"))
-    if not has_npm_test and py_files:
+    py_files = list(target_root.glob("tests/test_*.py")) + list(target_root.glob("test_*.py")) + list(target_root.glob("**/test_*.py"))
+    if not has_npm_test and (has_django_manage or py_files):
         has_python_tests = True
 
     # 3. Ejecución dinámica
+    from proc_utils import run_command_safe, resolve_python_executable
     npm_bin = "npm.cmd" if sys.platform == "win32" else "npm"
 
     if has_npm_test:
         runner_type = "Node.js Test Runner" + (" (con Cobertura Formal)" if has_test_coverage_script else "")
         start_t = time.time()
         try:
-            proc = subprocess.run(
+            proc = run_command_safe(
                 [npm_bin] + run_args,
                 cwd=str(target_root),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=30
+                timeout=60,
             )
             duration_s = round(time.time() - start_t, 2)
             executed = True
@@ -168,10 +165,10 @@ def audit_test_runner(project_path: str) -> dict:
                     })
 
         except subprocess.TimeoutExpired:
-            duration_s = 30.0
+            duration_s = 60.0
             findings.append({
                 "severity": "HIGH",
-                "title": "Timeout en Suite de Pruebas (>30s)",
+                "title": "Timeout en Suite de Pruebas (>60s)",
                 "detail": "La ejecución de pruebas excedió el tiempo límite. Posible bucle infinito o tests asíncronos sin cierre de conexiones.",
                 "file": "package.json"
             })
@@ -184,18 +181,20 @@ def audit_test_runner(project_path: str) -> dict:
             })
 
     elif has_python_tests:
-        runner_type = "Python Unittest / Pytest"
+        py_bin = resolve_python_executable(target_root, root)
+        py_timeout = 300 if has_django_manage else 45
+        if has_django_manage:
+            runner_type = "Django Test Runner (.venv)" if ".venv" in py_bin or "\\venv\\" in py_bin else "Django Test Runner"
+            py_cmd = [py_bin, "manage.py", "test", "--noinput"]
+        else:
+            runner_type = "Python Unittest / Pytest"
+            py_cmd = [py_bin, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"]
         start_t = time.time()
         try:
-            proc = subprocess.run(
-                [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"],
+            proc = run_command_safe(
+                py_cmd,
                 cwd=str(target_root),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=20
+                timeout=py_timeout,
             )
             duration_s = round(time.time() - start_t, 2)
             executed = True
@@ -241,10 +240,10 @@ def audit_test_runner(project_path: str) -> dict:
                 })
 
         except subprocess.TimeoutExpired:
-            duration_s = 20.0
+            duration_s = float(py_timeout)
             findings.append({
                 "severity": "HIGH",
-                "title": "Timeout en pruebas Python (>20s)",
+                "title": f"Timeout en pruebas Python (>{py_timeout}s)",
                 "detail": "La ejecución de pruebas unitarias excedió el tiempo límite.",
                 "file": "tests/"
             })

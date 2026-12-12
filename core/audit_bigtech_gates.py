@@ -13,7 +13,7 @@ from pathlib import Path
 
 IGNORE_DIRS = {
     "node_modules", ".git", ".venv", "venv", "__pycache__", "dist",
-    "build", ".expo", ".next", ".cache", "coverage", ".docusaurus", "scratch", "android", "ios"
+    "build", ".expo", ".next", ".cache", "coverage", ".docusaurus", "scratch", "android", "ios", "staticfiles", "media"
 }
 
 
